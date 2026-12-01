@@ -4,7 +4,7 @@ Ratelog  是面向 TerraMaster TOS 的应用说明与部署文档。
 
 ## 应用简介
 
-Ratelog 是一个可在自有 NAS 上运行的容器应用。
+Ratelog 是自托管的视频游戏收藏与评分评论应用：用户搜索游戏、加入个人库并撰写评分评论，游戏资料来自 RAWG API。TOS 部署使用官方 PostgreSQL + migration + app 三服务栈。
 
 - 上游项目：https://ratelog.org
 - Docker 镜像：luism2302/ratelog:v0.1.0
@@ -22,14 +22,14 @@ Ratelog 是一个可在自有 NAS 上运行的容器应用。
 ## Docker 运行示例
 
 ```bash
-docker run -d --name ratelog --restart unless-stopped -e TZ=Asia/Shanghai luism2302/ratelog:v0.1.0
+docker compose up -d
 ```
 
-如应用提供 Web UI，请根据上游文档和镜像暴露端口配置 TOS 应用端口映射；不要直接复用系统保留端口。数据目录应映射到 NAS 应用数据目录，以便升级和备份。
+先复制 `.env.example` 并填写 RAWG API key、数据库密码及两个不同的应用角色密码；HTTP 应用入口为 `http://<NAS-IP>:10087`。PostgreSQL 数据持久化在 `ratelog_postgres:/var/lib/postgresql`。
 
 ## 配置与数据
 
-- 配置项以官方镜像文档为准。
+- `db/init/01-roles.sh` 创建最小权限的 owner/app 数据库角色；migration 服务完成后 app 才启动。
 - 不在仓库、镜像或 compose 文件中写入密码、令牌和私钥。
 - 数据卷使用持久化目录，卸载时按用户选择保留或删除。
 
@@ -54,4 +54,3 @@ docker run -d --name ratelog --restart unless-stopped -e TZ=Asia/Shanghai luism2
 ## 仓库文件说明
 
 `README.md` 为用户说明，`docker-compose.yml` 为部署配置，`app-metadata.json` 为应用元数据；其余文件按应用实际目录提供。
-
