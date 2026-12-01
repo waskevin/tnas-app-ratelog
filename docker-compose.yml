@@ -1,0 +1,54 @@
+services:
+  db:
+    image: postgres:18.6@sha256:edb0c08dc33befd0262ab3b5cf1c4f3f8cfd8b09e88c05b45adee29d6761ddb6
+    environment:
+      POSTGRES_USER: ${DB_USER:-ratelog}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+      POSTGRES_DB: ${DB_NAME:-ratelog}
+      RATELOG_OWNER_PASSWORD: ${RATELOG_OWNER_PASSWORD:?RATELOG_OWNER_PASSWORD is required}
+      RATELOG_APP_PASSWORD: ${RATELOG_APP_PASSWORD:?RATELOG_APP_PASSWORD is required}
+    volumes:
+      - ratelog_postgres:/var/lib/postgresql
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+    networks: [backend]
+
+  migrate:
+    image: luism2302/ratelog:v0.1.0
+    command: ["-migrate"]
+    environment:
+      RATELOG_MIGRATE_DSN: postgres://ratelog_owner:${RATELOG_OWNER_PASSWORD:?RATELOG_OWNER_PASSWORD is required}@db:5432/${DB_NAME:-ratelog}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: on-failure:5
+    networks: [backend]
+
+  app:
+    image: luism2302/ratelog:v0.1.0
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      RATELOG_DB_DSN: postgres://ratelog_app:${RATELOG_APP_PASSWORD:?RATELOG_APP_PASSWORD is required}@db:5432/${DB_NAME:-ratelog}
+      RAWG_API_KEY: ${RAWG_API_KEY:?RAWG_API_KEY is required}
+    ports:
+      - "10087:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    networks: [backend, frontend]
+
+networks:
+  backend:
+    internal: true
+  frontend:
+
+volumes:
+  ratelog_postgres:
