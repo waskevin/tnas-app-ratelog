@@ -1,0 +1,12 @@
+{
+  "name": "Ratelog",
+  "source": "https://ratelog.org",
+  "docker_image": "luism2302/ratelog:v0.1.0",
+  "version": "v0.1.0",
+  "repository": "https://github.com/waskevin/tnas-app-ratelog",
+  "architectures": [
+    "linux/amd64",
+    "linux/arm64"
+  ],
+  "description": "Ratelog is a self-hosted video-game library and review application backed by PostgreSQL; it stores ratings, reviews and account data persistently."
+}
